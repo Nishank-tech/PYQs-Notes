@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NoteGen • Home</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body>
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}NoteGen • Home{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="row align-items-center mb-5">
+    <div class="col-md-6">
+      <h1 class="display-5 fw-bold">NoteGen</h1>
+      <p class="lead">Upload, extract text from question papers and generate AI study notes instantly.</p>
+      <p>
+        <a class="btn btn-primary btn-lg me-2" href="{% url 'upload_and_process' %}">
+          <i class="bi bi-upload"></i> Upload & Extract
+        </a>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'PYQsHome' %}">
+          Browse All Papers
+        </a>
+      </p>
+    </div>
+
+    <div class="col-md-6">
+      <div class="bg-light p-4 rounded">
+        <h5>How it works:</h5>
+        <ol>
+          <li>Upload a question paper image</li>
+          <li>AI extracts text using OCR</li>
+          <li>Generate study notes automatically</li>
+          <li>Download or copy notes</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Previous Year Questions Preview -->
+  <h2 class="mb-4">Latest Question Papers</h2>
+  <div class="row">
+    {% for paper in preview_papers %}
+      <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+          <!-- Paper Image -->
+          {% if paper.image %}
+            <img src="{{ paper.image.url }}" class="card-img-top" 
+                 alt="{{ paper.course_name }}" style="height: 250px; object-fit: cover;">
+          {% else %}
+            <div class="bg-light d-flex align-items-center justify-content-center" 
+                 style="height: 250px;">
+              <p class="text-muted">No image</p>
+            </div>
+          {% endif %}
+
+          <!-- Card Body -->
+          <div class="card-body d-flex flex-column">
+            <h5 class="card-title">{{ paper.course_name }}</h5>
+            <p class="card-text text-muted">
+              <strong>Year:</strong> {{ paper.year }}<br>
+              <strong>Code:</strong> {{ paper.course_code }}
+            </p>
+
+            <!-- Buttons -->
+            <div class="mt-auto">
+              <!-- View Paper Modal -->
+              <button type="button" class="btn btn-primary btn-sm w-100 mb-2" 
+                      data-bs-toggle="modal" data-bs-target="#paperModal{{ paper.pk }}">
+                <i class="bi bi-eye"></i> View Paper
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal: View Full Paper -->
+      <div class="modal fade" id="paperModal{{ paper.pk }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">{{ paper.course_name }} — {{ paper.year }}</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+              {% if paper.image %}
+                <img src="{{ paper.image.url }}" class="img-fluid" 
+                     style="max-height:85vh; object-fit:contain;" alt="{{ paper.course_name }}">
+              {% else %}
+                <p class="text-muted">No image available</p>
+              {% endif %}
+            </div>
+            <div class="modal-footer">
+              <a href="{{ paper.image.url }}" download class="btn btn-primary">
+                <i class="bi bi-download"></i> Download
+              </a>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal: Extract Text & Generate Notes -->
+      <div class="modal fade" id="extractModal{{ paper.pk }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Extract & Generate Notes</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <p class="text-muted mb-3">
+                <i class="bi bi-hourglass-split"></i> Processing: {{ paper.course_name }} ({{ paper.year }})
+              </p>
+              
+              <!-- Show extracted text if available -->
+              {% if paper.extracted_text %}
+                <div class="card mb-3">
+                  <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">Extracted Text (OCR)</h6>
+                  </div>
+                  <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    <p class="small">{{ paper.extracted_text|truncatewords:200 }}</p>
+                  </div>
+                </div>
+              {% else %}
+                <div class="alert alert-info">
+                  <i class="bi bi-info-circle"></i> Use the "Upload & Extract" button to extract text from this paper.
+                </div>
+              {% endif %}
+
+              <!-- Show AI notes if available -->
+              {% if paper.ai_notes %}
+                <div class="card">
+                  <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">AI Generated Notes</h6>
+                  </div>
+                  <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    <p class="small">{{ paper.ai_notes|truncatewords:300 }}</p>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+            <div class="modal-footer">
+              <a href="{% url 'upload_and_process' %}" class="btn btn-primary">
+                <i class="bi bi-upload"></i> Upload & Extract
+              </a>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Call to Action -->
+  <div class="row mt-5">
+    <div class="col-12">
+      <div class="bg-primary text-white p-5 rounded text-center">
+        <h3>Ready to extract and learn?</h3>
+        <p>Upload your first question paper and get AI-generated study notes in seconds.</p>
+        <a href="{% url 'upload_and_process' %}" class="btn btn-light btn-lg">
+          Get Started Now
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .card {
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: none;
+  }
+
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+  }
+</style>
+{% endblock %}
+
+<footer class="bg-light py-3 mt-5">
+  <div class="container text-center">
+    <small class="text-muted">© {{ now.year }} NoteGen</small>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

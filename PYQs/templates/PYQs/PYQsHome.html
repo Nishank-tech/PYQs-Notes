@@ -1,0 +1,190 @@
+<!-- filepath: c:\Users\nisha\OneDrive\Desktop\NoteGen\NoteGenAI\PYQs\templates\PYQs\PYQsHome.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+    <h1 class="mb-4">Previous Year Questions</h1>
+    
+    <!-- Filter: separate controls for Year and Course Name -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Search & Filter</h5>
+            <div class="row g-3">
+                <!-- Year filter (form 1) -->
+                <div class="col-md-4">
+                    <form method="GET">
+                        <label for="year" class="form-label">Show by Year</label>
+                        <div class="input-group">
+                            <select name="year" id="year" class="form-select">
+                                <option value="">All Years</option>
+                                {% for y in all_years %}
+                                    <option value="{{ y }}" {% if selected_year|add:"0" == y|add:"0" %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn btn-primary" type="submit">Filter</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Course Name filter (form 2) -->
+                <div class="col-md-6">
+                    <form method="GET">
+                        <label for="course_name" class="form-label">Show by Course Name</label>
+                        <div class="input-group">
+                            <input type="text" name="course_name" id="course_name" class="form-control"
+                                   placeholder="Enter course name..." value="{{ selected_course }}">
+                            <button class="btn btn-primary" type="submit">Search</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Reset / Show all -->
+                <div class="col-md-2 d-flex align-items-end">
+                    <a href="{% url 'PYQsHome' %}" class="btn btn-outline-secondary w-100">Show All</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Carousel for Images -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div id="papersCarousel" class="carousel slide" data-bs-ride="carousel">
+                <div class="carousel-indicators">
+                    {% for paper in papers %}
+                        <button type="button" data-bs-target="#papersCarousel" 
+                                data-bs-slide-to="{{ forloop.counter0 }}" 
+                                class="{% if forloop.first %}active{% endif %}"
+                                aria-label="Paper {{ forloop.counter }}">
+                        </button>
+                    {% endfor %}
+                </div>
+                
+                <div class="carousel-inner">
+                    {% for paper in papers %}
+                        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    {% if paper.image %}
+                                        <img src="{{ paper.image.url }}" class="d-block w-100 rounded" 
+                                             alt="{{ paper.course_name }}" style="max-height: 500px; object-fit: contain;">
+                                    {% else %}
+                                        <div class="bg-light d-flex align-items-center justify-content-center rounded" 
+                                             style="height: 500px;">
+                                            <p class="text-muted">No image available</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <h5 class="card-title">{{ paper.course_name }}</h5>
+                                            <p class="card-text">
+                                                <strong>Course Code:</strong> {{ paper.course_code }}<br>
+                                                <strong>Year:</strong> {{ paper.year }}
+                                            </p>
+
+                                            <!-- VIEW FULL PAPER -> Open Bootstrap Modal (lightbox) -->
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                                                    data-bs-target="#paperModal{{ paper.pk }}">
+                                                View Full Paper
+                                            </button>
+
+                                            <a href="{{ paper.image.url }}" download class="btn btn-secondary btn-sm">Download</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Modal (lightbox) for this paper -->
+                        <div class="modal fade" id="paperModal{{ paper.pk }}" tabindex="-1" aria-labelledby="paperModalLabel{{ paper.pk }}" aria-hidden="true">
+                            <div class="modal-dialog modal-xl modal-dialog-centered">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="paperModalLabel{{ paper.pk }}">{{ paper.course_name }} — {{ paper.year }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body text-center">
+                                        {% if paper.image %}
+                                            <img src="{{ paper.image.url }}" class="img-fluid" alt="{{ paper.course_name }}" style="max-height:85vh; object-fit:contain;">
+                                        {% else %}
+                                            <div class="p-5">
+                                                <p class="text-muted">No image available</p>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="modal-footer">
+                                        <a href="{{ paper.image.url }}" download class="btn btn-primary">Download</a>
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Carousel Controls -->
+                <button class="carousel-control-prev" type="button" data-bs-target="#papersCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#papersCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Grid View (Alternative) -->
+    <h3 class="mb-4">All Papers</h3>
+    <div class="row">
+        {% for paper in papers %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    {% if paper.image %}
+                        <img src="{{ paper.image.url }}" class="card-img-top" 
+                             alt="{{ paper.course_name }}" style="height: 250px; object-fit: cover;">
+                    {% else %}
+                        <div class="bg-light d-flex align-items-center justify-content-center" 
+                             style="height: 250px;">
+                            <p class="text-muted">No image</p>
+                        </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ paper.course_name }}</h5>
+                        <p class="card-text small">
+                            <strong>Code:</strong> {{ paper.course_code }}<br>
+                            <strong>Year:</strong> {{ paper.year }}
+                        </p>
+                        <!-- open same modal from grid view -->
+                        <button type="button" class="btn btn-primary btn-sm w-100" data-bs-toggle="modal"
+                                data-bs-target="#paperModal{{ paper.pk }}">View</button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Results Count -->
+    <div class="alert alert-info mt-4">
+        Showing <strong>{{ papers|length }}</strong> question paper(s)
+    </div>
+</div>
+
+<style>
+    .carousel-item img {
+        border-radius: 8px;
+    }
+    
+    .card {
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}

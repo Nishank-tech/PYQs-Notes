@@ -1,0 +1,88 @@
+<!-- filepath: c:\Users\nisha\OneDrive\Desktop\NoteGen\NoteGenAI\templates\upload_and_process.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+    <h1 class="mb-4">Extract Text & Generate Notes</h1>
+
+    <!-- Upload Form -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Upload Question Paper Image</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="image" class="form-label">Select Image (JPG, PNG)</label>
+                    <input type="file" name="image" id="image" class="form-control" accept="image/*" required>
+                    <small class="text-muted">Supported: JPG, PNG, BMP</small>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-upload"></i> Upload & Process
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Error Message -->
+    {% if error_message %}
+        <div class="alert alert-danger">{{ error_message }}</div>
+    {% endif %}
+
+    <!-- Extracted Text -->
+    {% if extracted_text %}
+        <div class="card mb-4" id="extractedText">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Extracted Text (OCR)</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ extracted_text|linebreaks }}</p>
+                <button class="btn btn-sm btn-outline-secondary" onclick="copyToClipboard('extractedText')">
+                    Copy Text
+                </button>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- AI Generated Notes (FIXED) -->
+    {% if ai_notes %}
+        <div class="card" id="aiNotes">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">AI Generated Study Notes</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ ai_notes|linebreaks }}</p>
+                <button class="btn btn-sm btn-outline-success" onclick="copyToClipboard('aiNotes')">
+                    Copy Notes
+                </button>
+                <a href="#" onclick="downloadNotes()" class="btn btn-sm btn-outline-success">
+                    Download Notes
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    function copyToClipboard(elementId) {
+        const element = document.getElementById(elementId);
+        const text = element.innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Copied to clipboard!");
+        });
+    }
+
+    function downloadNotes() {
+        const notes = document.querySelector('#aiNotes .card-body p').innerText;
+        const element = document.createElement('a');
+        element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(notes));
+        element.setAttribute('download', 'notes.txt');
+        element.style.display = 'none';
+        document.body.appendChild(element);
+        element.click();
+        document.body.removeChild(element);
+    }
+</script>
+{% endblock %}
